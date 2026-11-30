@@ -31,7 +31,7 @@ export const TaskPlanDialog = ({ task, onOpenChange, invalidateKeys = [] }: Prop
 
   useEffect(() => {
     if (!task) return;
-    setDueDate(task.due_date || "");
+    setDueDate(task.planned_date || task.due_date || "");
   }, [task?.id]);
 
   const invalidateAll = () => {
@@ -43,31 +43,33 @@ export const TaskPlanDialog = ({ task, onOpenChange, invalidateKeys = [] }: Prop
   const save = useMutation({
     mutationFn: async () => {
       if (!task) return;
+      const value = dueDate || null;
+      // planned_date alimenta o kanban/semana; due_date permanece alinhado para alertas de prazo.
       const { error } = await supabase
         .from("session_tasks")
-        .update({ due_date: dueDate || null })
+        .update({ planned_date: value, due_date: value })
         .eq("id", task.id);
       if (error) throw error;
     },
     onSuccess: async () => {
       await invalidateAll();
-      toast.success(dueDate ? "Prazo definido" : "Prazo removido");
+      toast.success(dueDate ? "Dia definido" : "Data removida");
       onOpenChange(false);
     },
-    onError: () => toast.error("Erro ao salvar prazo"),
+    onError: () => toast.error("Erro ao salvar data"),
   });
 
   return (
     <BottomSheet
       open={!!task}
       onOpenChange={onOpenChange}
-      title="Definir prazo"
-      description="Só o prazo. O restante (quem vai fazer, status) é definido depois pelo aluno."
+      title="Definir dia"
+      description="Escolha o dia em que a tarefa entra no quadro diário."
       size="sm"
       locked={save.isPending}
       footer={
         <Button onClick={() => save.mutate()} disabled={save.isPending} className="w-full sm:w-auto">
-          <Save className="h-4 w-4" /> {save.isPending ? "Salvando..." : "Salvar prazo"}
+          <Save className="h-4 w-4" /> {save.isPending ? "Salvando..." : "Salvar dia"}
         </Button>
       }
     >
@@ -78,7 +80,7 @@ export const TaskPlanDialog = ({ task, onOpenChange, invalidateKeys = [] }: Prop
           </p>
 
           <TextField
-            label="Prazo"
+            label="Dia"
             type="date"
             value={dueDate}
             onChange={(e) => setDueDate(e.target.value)}
@@ -86,7 +88,7 @@ export const TaskPlanDialog = ({ task, onOpenChange, invalidateKeys = [] }: Prop
           />
           {dueDate && (
             <Button variant="ghost" size="sm" onClick={() => setDueDate("")} className="-mt-2">
-              <X className="h-3.5 w-3.5" /> Limpar prazo
+              <X className="h-3.5 w-3.5" /> Limpar data
             </Button>
           )}
         </div>
