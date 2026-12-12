@@ -45,6 +45,7 @@ import MentorFerramentasPage from "./pages/MentorFerramentas";
 import FerramentaModeloPage from "./pages/FerramentaModelo";
 import FerramentaAplicacaoPage from "./pages/FerramentaAplicacao";
 import BrandBookMembroPage from "./pages/BrandBookMembro";
+import CulturaMembroPage from "./pages/CulturaMembro";
 import BrandBookPublicoPage from "./pages/BrandBookPublico";
 import AgendaOverviewPage from "./pages/AgendaOverview";
 import ProfilePage from "./pages/Profile";
@@ -109,6 +110,7 @@ const App = () => {
               <Route path="/conteudos" element={<ProtectedRoute allowedRoles={["liberty"]}><ConteudosPage /></ProtectedRoute>} />
               <Route path="/ferramentas" element={<ProtectedRoute allowedRoles={["liberty"]}><FerramentasPage /></ProtectedRoute>} />
               <Route path="/ferramentas/brand-book/:id" element={<ProtectedRoute allowedRoles={["liberty"]}><BrandBookMembroPage /></ProtectedRoute>} />
+              <Route path="/ferramentas/cultura/:id" element={<ProtectedRoute allowedRoles={["liberty"]}><CulturaMembroPage /></ProtectedRoute>} />
               <Route path="/eventos" element={<ProtectedRoute allowedRoles={["liberty"]}><EventosPage /></ProtectedRoute>} />
               <Route path="/perfil" element={<ProtectedRoute allowedRoles={["liberty"]}><ProfilePage role="liberty" /></ProtectedRoute>} />
               <Route path="/suporte" element={<ProtectedRoute allowedRoles={["liberty"]}><SupportPage /></ProtectedRoute>} />

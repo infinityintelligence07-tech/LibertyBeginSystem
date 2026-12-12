@@ -3,7 +3,7 @@ import { sessionFee, DEFAULT_SESSION_VALUE, DEFAULT_KICKOFF_SESSION_VALUE } from
 import type { MentorFeeRates } from "@/lib/mentorFees";
 import { AppLayout } from "@/components/AppLayout";
 import { GoogleCalendarBanner } from "@/components/GoogleCalendarBanner";
-import { Calendar, ClipboardList, AlertTriangle, Copy, ExternalLink, ChevronLeft, ChevronRight, ChevronDown, FileText, DollarSign, TrendingUp, Wallet, CalendarDays, PhoneOff, Video, Palette } from "lucide-react";
+import { Calendar, ClipboardList, AlertTriangle, Copy, ExternalLink, ChevronLeft, ChevronRight, ChevronDown, FileText, DollarSign, TrendingUp, Wallet, CalendarDays, PhoneOff, Video, Palette, Landmark } from "lucide-react";
 import { MentorClosingSoon, type ClosingStudent } from "@/components/mentor/MentorClosingSoon";
 import { MentorActiveStudents, type ActiveStudent } from "@/components/mentor/MentorActiveStudents";
 import { Button } from "@/components/ui/button";
@@ -38,6 +38,7 @@ import { toast } from "sonner";
 import { APP_ORIGIN_DEFAULT, copyText, invokeEndMeeting, meetEntryUrl } from "@/lib/meetingWhatsApp";
 import { mentorAiReportEnabled } from "@/lib/mentorAiReport";
 import { ensureBrandBook, isBrandingSession } from "@/lib/brandBookSession";
+import { ensureCultura, isCulturaSession } from "@/lib/culturaSession";
 import { format, startOfMonth, addMonths, subMonths, parseISO, isValid } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { shortName } from "@/lib/formatName";
@@ -651,6 +652,23 @@ const MentorDashboardPage = () => {
                           title="Abre o quadro de branding desta sessão"
                         >
                           <Palette /> Abrir Brand Book
+                        </Button>
+                      )}
+                      {b.liberty_id && isCulturaSession(sessionName(b.session_id)) && (
+                        <Button
+                          size="default"
+                          variant="outline"
+                          onClick={async () => {
+                            try {
+                              const id = await ensureCultura({ memberId: b.liberty_id!, bookingId: b.id, appliedBy: profile?.id });
+                              navigate(`/mentor/ferramentas/${id}`);
+                            } catch (e) {
+                              toast.error("Não foi possível abrir a Cultura", { description: e instanceof Error ? e.message : undefined });
+                            }
+                          }}
+                          title="Abre a ferramenta de Cultura desta sessão"
+                        >
+                          <Landmark /> Abrir Cultura
                         </Button>
                       )}
                       <Button

@@ -14,6 +14,8 @@ import { shortName } from "@/lib/formatName";
 import { computeScores, type Answers } from "@/lib/diagnosticoBegin";
 import { BRAND_BOOK_SLUG } from "@/lib/brandBook";
 import { BrandBookEditor } from "@/components/brandbook/BrandBookEditor";
+import { CULTURA_SLUG } from "@/lib/cultura";
+import { CulturaEditor } from "@/components/cultura/CulturaEditor";
 
 const FerramentaAplicacaoPage = ({ role = "mentor" }: { role?: "mentor" | "admin" }) => {
   const { id } = useParams<{ id: string }>();
@@ -129,6 +131,10 @@ const FerramentaAplicacaoPage = ({ role = "mentor" }: { role?: "mentor" | "admin
 
   if ((application.tool_templates as { slug?: string } | null)?.slug === BRAND_BOOK_SLUG) {
     return <BrandBookEditor application={application} member={member ?? null} backPath={backPath} />;
+  }
+
+  if ((application.tool_templates as { slug?: string } | null)?.slug === CULTURA_SLUG) {
+    return <CulturaEditor application={application} member={member ?? null} backPath={backPath} />;
   }
 
   const isFinal = application.phase === "final";
