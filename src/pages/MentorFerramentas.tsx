@@ -9,7 +9,9 @@ import { shortName } from "@/lib/formatName";
 import { cn } from "@/lib/utils";
 import { DIAGNOSTICO_BEGIN_PILLARS, overallScore } from "@/lib/diagnosticoBegin";
 import { BOARD_ORDER, BRAND_BOOK_SLUG } from "@/lib/brandBook";
-import { Radar as RadarIcon, Palette, Plus, Search, ChevronRight, ChevronDown, Loader2, Wrench, Trash2 } from "lucide-react";
+import { CULTURA_SLUG, PILARES } from "@/lib/cultura";
+import { getCulturaTemplateId } from "@/lib/culturaSession";
+import { Radar as RadarIcon, Palette, Plus, Search, ChevronRight, ChevronDown, Loader2, Wrench, Trash2, Landmark, Eye } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { UserAvatar } from "@/components/UserAvatar";
 import {
@@ -51,6 +53,9 @@ const MentorFerramentasPage = ({ role = "mentor" }: { role?: "mentor" | "admin" 
   const [toDelete, setToDelete] = useState<any>(null);
   const [statusFilter, setStatusFilter] = useState<"all" | "completed" | "in_progress">("all");
   const [openMemberId, setOpenMemberId] = useState<string | null>(null);
+  const [toolSheetId, setToolSheetId] = useState<string | null>(null);
+  const [toolSearch, setToolSearch] = useState("");
+  const [activating, setActivating] = useState(false);
 
 
   const { data: templates = [] } = useQuery({
@@ -92,6 +97,25 @@ const MentorFerramentasPage = ({ role = "mentor" }: { role?: "mentor" | "admin" 
     return m;
   }, [templates]);
   const isBrandBook = (templateIdValue: string) => slugByTemplate.get(templateIdValue) === BRAND_BOOK_SLUG;
+  const isCultura = (templateIdValue: string) => slugByTemplate.get(templateIdValue) === CULTURA_SLUG;
+  /** Ferramentas com uma aplicação por aluno: abrir de novo continua a existente. */
+  const isSingleton = (templateIdValue: string) => isBrandBook(templateIdValue) || isCultura(templateIdValue);
+  const applicationTitle = (a: any) =>
+    isBrandBook(a.template_id) ? "Brand Book" : isCultura(a.template_id) ? "Manual da Cultura" : a.phase === "final" ? "Diagnóstico final" : "Diagnóstico inicial";
+  const hasCulturaTemplate = templates.some((t: any) => t.slug === CULTURA_SLUG);
+
+  const activateCultura = async () => {
+    setActivating(true);
+    try {
+      await getCulturaTemplateId();
+      await qc.invalidateQueries({ queryKey: ["tool-templates"] });
+      toast.success("Ferramenta Cultura ativada para todos os mentores.");
+    } catch (e: any) {
+      toast.error(e?.message || "Não foi possível ativar a ferramenta Cultura.");
+    } finally {
+      setActivating(false);
+    }
+  };
 
   const memberById = useMemo(() => {
     const m = new Map<string, any>();
@@ -147,7 +171,7 @@ const MentorFerramentasPage = ({ role = "mentor" }: { role?: "mentor" | "admin" 
   const create = useMutation({
     mutationFn: async () => {
       if (!memberId || !templateId) throw new Error("Selecione a ferramenta e o aluno.");
-      if (isBrandBook(templateId)) {
+      if (isSingleton(templateId)) {
         const existing = applications.find((a: any) => a.template_id === templateId && a.member_id === memberId);
         if (existing) return { id: existing.id as string };
       }
@@ -157,7 +181,7 @@ const MentorFerramentasPage = ({ role = "mentor" }: { role?: "mentor" | "admin" 
           template_id: templateId,
           member_id: memberId,
           applied_by: profile?.id ?? null,
-          phase: isBrandBook(templateId) ? "inicial" : phase,
+          phase: isSingleton(templateId) ? "inicial" : phase,
           status: "in_progress",
           answers: {},
           scores: {},
@@ -228,19 +252,24 @@ const MentorFerramentasPage = ({ role = "mentor" }: { role?: "mentor" | "admin" 
 
         {/* Catálogo de ferramentas */}
         <section className="space-y-3">
-          <SectionHeader title="Catálogo" description="Toque no Mapeamento para ver o modelo. Toque no Brand Book para começar com um aluno." />
+          <SectionHeader title="Catálogo" description="Toque na ferramenta para ver os alunos que já fizeram e abrir a de cada um." />
           <div className="grid gap-3">
             {templates.map((t: any) => {
               const count = applications.filter((a: any) => a.template_id === t.id).length;
               const done = applications.filter((a: any) => a.template_id === t.id && a.status === "completed").length;
               const brand = t.slug === BRAND_BOOK_SLUG;
-              const Icon = brand ? Palette : RadarIcon;
+              const cultura = t.slug === CULTURA_SLUG;
+              const Icon = cultura ? Landmark : brand ? Palette : RadarIcon;
               return (
                 <SectionCard
                   key={t.id}
                   as="button"
                   interactive
-                  onClick={() => (brand ? !isAdmin && openNew(t.id) : navigate(`${base}/modelo`))}
+                  onClick={() => {
+                    setToolSearch("");
+                    setToolSheetId(t.id);
+                  }}
+                  aria-label={`Ver alunos com ${t.name}`}
                   className="text-left"
                 >
                   <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-5">
@@ -253,7 +282,9 @@ const MentorFerramentasPage = ({ role = "mentor" }: { role?: "mentor" | "admin" 
                     <div className="flex items-center gap-5 sm:gap-6 sm:border-l sm:border-border sm:pl-6 shrink-0">
                       <Stat size="sm" label="Aplicações" value={count} />
                       <Stat size="sm" label="Concluídas" value={done} />
-                      {brand ? (
+                      {cultura ? (
+                        <Stat size="sm" label="Pilares" value={PILARES.length} />
+                      ) : brand ? (
                         <Stat size="sm" label="Etapas" value={BOARD_ORDER.length} />
                       ) : (
                         <Stat size="sm" label="Pilares" value={DIAGNOSTICO_BEGIN_PILLARS.length} />
@@ -264,6 +295,21 @@ const MentorFerramentasPage = ({ role = "mentor" }: { role?: "mentor" | "admin" 
                 </SectionCard>
               );
             })}
+            {isAdmin && !hasCulturaTemplate && templates.length > 0 && (
+              <SectionCard className="text-left">
+                <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-5">
+                  <Landmark className="h-5 w-5 text-muted-foreground shrink-0" aria-hidden />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-medium text-muted-foreground mb-0.5">Nova ferramenta</p>
+                    <p className="text-base font-semibold text-foreground leading-tight">Cultura</p>
+                    <p className="text-sm text-muted-foreground leading-snug mt-1 max-w-xl">Os 5 pilares da cultura organizacional e o Manual da Cultura. Ative para aparecer para os mentores.</p>
+                  </div>
+                  <Button onClick={activateCultura} disabled={activating}>
+                    {activating && <Loader2 className="animate-spin" />} Ativar Cultura
+                  </Button>
+                </div>
+              </SectionCard>
+            )}
           </div>
         </section>
 
@@ -356,13 +402,13 @@ const MentorFerramentasPage = ({ role = "mentor" }: { role?: "mentor" | "admin" 
                   <ul className="border-t border-border">
                     {g.items.map((a: any, idx: number) => {
                       const done = a.status === "completed";
-                      const brand = isBrandBook(a.template_id);
+                      const brand = isSingleton(a.template_id);
                       const total = brand ? 0 : overallScore(a.scores || {});
                       return (
                         <li key={a.id} className="flex items-center gap-1 pr-2">
                           <div className="min-w-0 flex-1">
                             <ListRow
-                              title={brand ? "Brand Book" : a.phase === "final" ? "Diagnóstico final" : "Diagnóstico inicial"}
+                              title={applicationTitle(a)}
                               subtitle={
                                 <span className="flex flex-col gap-1.5">
                                   <span>{new Date(a.created_at).toLocaleDateString("pt-BR")}</span>
@@ -477,9 +523,11 @@ const MentorFerramentasPage = ({ role = "mentor" }: { role?: "mentor" | "admin" 
               </div>
             )}
           </div>
-          {isBrandBook(templateId) ? (
+          {isSingleton(templateId) ? (
             <p className="text-sm text-muted-foreground">
-              Cada aluno tem um Brand Book. Se ele já tiver um, o quadro existente abre para continuar.
+              {isCultura(templateId)
+                ? "Cada aluno tem uma Cultura. Se ele já tiver uma, ela abre para continuar de onde parou."
+                : "Cada aluno tem um Brand Book. Se ele já tiver um, o quadro existente abre para continuar."}
             </p>
           ) : (
             <SelectField label="Momento" value={phase} onChange={(e) => setPhase(e.target.value as "inicial" | "final")}>
@@ -489,6 +537,92 @@ const MentorFerramentasPage = ({ role = "mentor" }: { role?: "mentor" | "admin" 
           )}
         </div>
       </BottomSheet>
+
+      {(() => {
+        const tool = templates.find((t: any) => t.id === toolSheetId);
+        if (!tool) return null;
+        const q = norm(toolSearch);
+        const rows = applications
+          .filter((a: any) => a.template_id === tool.id)
+          .filter((a: any) => {
+            if (!q) return true;
+            const m = memberById.get(a.member_id);
+            return norm(m?.full_name || "").includes(q) || norm(m?.company_name || "").includes(q);
+          })
+          .sort((a: any, b: any) => (b.updated_at || b.created_at).localeCompare(a.updated_at || a.created_at));
+        const total = applications.filter((a: any) => a.template_id === tool.id).length;
+        const singleton = tool.slug === BRAND_BOOK_SLUG || tool.slug === CULTURA_SLUG;
+        return (
+          <BottomSheet
+            open={!!toolSheetId}
+            onOpenChange={(o) => !o && setToolSheetId(null)}
+            title={tool.name}
+            description={total ? `${total} ${total === 1 ? "aplicação" : "aplicações"} nesta ferramenta. Toque para abrir.` : "Nenhum aluno fez esta ferramenta ainda."}
+            size="md"
+            footer={
+              <>
+                {!singleton && (
+                  <Button variant="outline" onClick={() => navigate(`${base}/modelo`)}>
+                    <Eye /> Ver modelo
+                  </Button>
+                )}
+                {!isAdmin && (
+                  <Button
+                    onClick={() => {
+                      setToolSheetId(null);
+                      openNew(tool.id);
+                    }}
+                  >
+                    <Plus /> Aplicar com um aluno
+                  </Button>
+                )}
+              </>
+            }
+          >
+            <div className="space-y-3">
+              {total > 4 && (
+                <TextField
+                  type="search"
+                  aria-label="Buscar aluno"
+                  value={toolSearch}
+                  onChange={(e) => setToolSearch(e.target.value)}
+                  placeholder="Buscar por aluno ou empresa..."
+                  leading={<Search />}
+                  autoComplete="off"
+                />
+              )}
+              {rows.length === 0 ? (
+                <EmptyState compact icon={Wrench} title={total ? "Nenhum resultado" : "Ainda sem alunos"} description={total ? "Tente outro nome ou empresa." : "Quando um mentor aplicar esta ferramenta, o aluno aparece aqui."} />
+              ) : (
+                <div className="rounded-ds-lg border border-border">
+                  {rows.map((a: any, i: number) => {
+                    const m = memberById.get(a.member_id);
+                    const done = a.status === "completed";
+                    const score = singleton ? 0 : overallScore(a.scores || {});
+                    return (
+                      <ListRow
+                        key={a.id}
+                        leading={<UserAvatar name={m?.full_name || "Membro"} avatarUrl={m?.avatar_url || null} size={36} />}
+                        title={shortName(m?.full_name || "Membro")}
+                        subtitle={`${m?.company_name ? m.company_name + " · " : ""}${singleton ? "" : (a.phase === "final" ? "Final · " : "Inicial · ")}${new Date(a.updated_at || a.created_at).toLocaleDateString("pt-BR")}`}
+                        trailing={
+                          done ? (
+                            <StatusPill tone="success">{singleton ? "Enviado" : `${score.toFixed(1)}/5`}</StatusPill>
+                          ) : (
+                            <StatusPill tone="neutral">Em preenchimento</StatusPill>
+                          )
+                        }
+                        onPress={() => navigate(`${base}/${a.id}`)}
+                        last={i === rows.length - 1}
+                      />
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </BottomSheet>
+        );
+      })()}
     </AppLayout>
   );
 };

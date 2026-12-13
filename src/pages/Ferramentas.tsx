@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { AppLayout } from "@/components/AppLayout";
-import { Wrench, ExternalLink, Lock, Radar as RadarIcon, FileText, Palette } from "lucide-react";
+import { Wrench, ExternalLink, Lock, Radar as RadarIcon, FileText, Palette, Landmark } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState, LoadingState, PageContainer, PageHeader, SectionCard, SectionHeader, StatusPill } from "@/components/ds";
 import { supabase } from "@/integrations/supabase/client";
@@ -16,6 +16,7 @@ import { DIAGNOSTICO_BEGIN_PILLARS, diagnosticPillarsForAnswers } from "@/lib/di
 import { useDemoData } from "@/contexts/DemoDataContext";
 import { demoContentTools, demoDiagnosticApplications, demoProfileFill } from "@/lib/demoForUser";
 import { BRAND_BOOK_SLUG, DIAGNOSTIC_SLUG, normalizeBrandBook } from "@/lib/brandBook";
+import { CULTURA_SLUG, normalizeCultura } from "@/lib/cultura";
 
 const FerramentasPage = () => {
   const [openSheet, setOpenSheet] = useState(false);
@@ -96,6 +97,21 @@ const FerramentasPage = () => {
         .from("tool_applications")
         .select("id, answers, completed_at, tool_templates!inner(slug)")
         .eq("tool_templates.slug", BRAND_BOOK_SLUG)
+        .eq("member_id", profile!.id)
+        .eq("status", "completed")
+        .order("completed_at", { ascending: false });
+      return data || [];
+    },
+  });
+
+  const { data: culturas = [] } = useQuery({
+    queryKey: ["member-culturas", profile?.id],
+    enabled: !!profile?.id,
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("tool_applications")
+        .select("id, answers, completed_at, tool_templates!inner(slug)")
+        .eq("tool_templates.slug", CULTURA_SLUG)
         .eq("member_id", profile!.id)
         .eq("status", "completed")
         .order("completed_at", { ascending: false });
@@ -188,6 +204,36 @@ const FerramentasPage = () => {
           );
         })}
 
+        {culturas.map((c) => {
+          const cu = normalizeCultura(c.answers);
+          return (
+            <SectionCard key={c.id} className="space-y-4">
+              <SectionHeader
+                title={
+                  <span className="inline-flex items-center gap-2">
+                    <Landmark className="h-4 w-4 text-muted-foreground" aria-hidden />
+                    Manual da Cultura{cu.empresa.trim() ? ` · ${cu.empresa.trim()}` : ""}
+                  </span>
+                }
+                description="Missão, visão, valores, rituais e crenças da sua empresa. Baixe o manual ou gere o prompt para a sua IA."
+                actions={
+                  <Button variant="outline" size="sm" onClick={() => navigate(`/ferramentas/cultura/${c.id}`)}>
+                    <FileText className="h-3.5 w-3.5" aria-hidden /> Abrir Manual
+                  </Button>
+                }
+              />
+              {cu.missao.frase.trim() && <p className="text-base font-medium leading-snug text-foreground">{cu.missao.frase.trim()}</p>}
+              {cu.valores.essenciais.length > 0 && (
+                <div className="flex flex-wrap gap-2">
+                  {cu.valores.essenciais.map((v) => (
+                    <StatusPill key={v} tone="neutral" withDot={false}>{v}</StatusPill>
+                  ))}
+                </div>
+              )}
+            </SectionCard>
+          );
+        })}
+
         <Dialog open={openSheet} onOpenChange={(o) => { setOpenSheet(o); if (!o) setSelected(null); }}>
           <DialogContent className="max-w-5xl max-h-[90vh] overflow-y-auto p-4 sm:p-6">
             <DialogHeader>
@@ -261,7 +307,7 @@ const FerramentasPage = () => {
               })}
             </div>
           </section>
-        ) : !hasSessionTools && brandBooks.length === 0 && !base ? (
+        ) : !hasSessionTools && brandBooks.length === 0 && culturas.length === 0 && !base ? (
           <EmptyState
             icon={Wrench}
             title="Nenhuma ferramenta disponível"

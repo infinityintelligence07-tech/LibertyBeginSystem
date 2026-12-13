@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Loader2, Palette, Radar as RadarIcon, Wrench } from "lucide-react";
+import { Check, Landmark, Loader2, Palette, Radar as RadarIcon, Wrench } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -9,6 +9,8 @@ import { Button } from "@/components/ui/button";
 import { SectionCard, SectionHeader, StatusPill } from "@/components/ds";
 import { APP_ORIGIN_DEFAULT } from "@/lib/meetingWhatsApp";
 import { BRAND_BOOK_SLUG, DIAGNOSTIC_SLUG, normalizeBrandBook } from "@/lib/brandBook";
+import { CULTURA_SLUG, normalizeCultura } from "@/lib/cultura";
+import { completeCultura } from "@/lib/culturaSession";
 
 type Props = {
   libertyId: string;
@@ -26,12 +28,20 @@ type AppRow = {
 };
 
 const toolUrl = (a: AppRow) =>
-  a.tool_templates?.slug === BRAND_BOOK_SLUG ? `${APP_ORIGIN_DEFAULT}/ferramentas/brand-book/${a.id}` : `${APP_ORIGIN_DEFAULT}/ferramentas`;
+  a.tool_templates?.slug === BRAND_BOOK_SLUG
+    ? `${APP_ORIGIN_DEFAULT}/ferramentas/brand-book/${a.id}`
+    : a.tool_templates?.slug === CULTURA_SLUG
+      ? `${APP_ORIGIN_DEFAULT}/ferramentas/cultura/${a.id}`
+      : `${APP_ORIGIN_DEFAULT}/ferramentas`;
 
 const toolTitle = (a: AppRow) => {
   if (a.tool_templates?.slug === BRAND_BOOK_SLUG) {
     const nome = normalizeBrandBook(a.answers).nome;
     return nome ? `Brand Book · ${nome}` : "Brand Book";
+  }
+  if (a.tool_templates?.slug === CULTURA_SLUG) {
+    const empresa = normalizeCultura(a.answers).empresa.trim();
+    return empresa ? `Manual da Cultura · ${empresa}` : "Manual da Cultura";
   }
   return a.tool_templates?.name || "Ferramenta";
 };
@@ -67,17 +77,19 @@ export const PlatformToolAttach = ({ libertyId, bookingId, toolsBasePath }: Prop
   const attach = async (a: AppRow) => {
     setBusyId(a.id);
     try {
-      const isBrand = a.tool_templates?.slug === BRAND_BOOK_SLUG;
-      if (isBrand && a.status !== "completed") {
+      const isCultura = a.tool_templates?.slug === CULTURA_SLUG;
+      const isBrand = a.tool_templates?.slug === BRAND_BOOK_SLUG || isCultura;
+      if (a.tool_templates?.slug === BRAND_BOOK_SLUG && a.status !== "completed") {
         const { error } = await supabase.rpc("complete_brand_book", { _application_id: a.id });
         if (error) throw error;
       }
+      if (isCultura && a.status !== "completed") await completeCultura(a.id);
       const { error } = await supabase.from("student_tools").insert({
         liberty_id: libertyId,
         booking_id: bookingId,
         uploaded_by: profile?.id ?? null,
         title: toolTitle(a),
-        description: isBrand ? "Quadro de branding construído na sessão" : a.phase === "final" ? "Diagnóstico final" : "Diagnóstico inicial",
+        description: isCultura ? "Manual da Cultura construído na sessão" : isBrand ? "Quadro de branding construído na sessão" : a.phase === "final" ? "Diagnóstico final" : "Diagnóstico inicial",
         file_name: null,
         file_path: null,
         file_type: "link",
@@ -87,7 +99,7 @@ export const PlatformToolAttach = ({ libertyId, bookingId, toolsBasePath }: Prop
       if (error) throw error;
       await queryClient.invalidateQueries({ queryKey: ["student-tools", libertyId] });
       await queryClient.invalidateQueries({ queryKey: ["platform-tools-for-report", libertyId] });
-      toast.success(isBrand ? "Brand Book anexado e enviado ao aluno" : "Ferramenta anexada à sessão");
+      toast.success(isCultura ? "Manual da Cultura anexado e enviado ao aluno" : isBrand ? "Brand Book anexado e enviado ao aluno" : "Ferramenta anexada à sessão");
     } catch (e) {
       toast.error("Não foi possível anexar", { description: e instanceof Error ? e.message : undefined });
     } finally {
@@ -95,7 +107,7 @@ export const PlatformToolAttach = ({ libertyId, bookingId, toolsBasePath }: Prop
     }
   };
 
-  const visible = apps.filter((a) => a.tool_templates?.slug === BRAND_BOOK_SLUG || a.tool_templates?.slug === DIAGNOSTIC_SLUG);
+  const visible = apps.filter((a) => a.tool_templates?.slug === BRAND_BOOK_SLUG || a.tool_templates?.slug === CULTURA_SLUG || a.tool_templates?.slug === DIAGNOSTIC_SLUG);
 
   return (
     <SectionCard className="space-y-3">
@@ -118,8 +130,9 @@ export const PlatformToolAttach = ({ libertyId, bookingId, toolsBasePath }: Prop
       {visible.length > 0 ? (
         <ul className="divide-y divide-border rounded-ds-lg border border-border">
           {visible.map((a) => {
-            const isBrand = a.tool_templates?.slug === BRAND_BOOK_SLUG;
-            const Icon = isBrand ? Palette : RadarIcon;
+            const isCulturaRow = a.tool_templates?.slug === CULTURA_SLUG;
+            const isBrand = a.tool_templates?.slug === BRAND_BOOK_SLUG || isCulturaRow;
+            const Icon = isCulturaRow ? Landmark : isBrand ? Palette : RadarIcon;
             const attached = attachedUrls.includes(toolUrl(a));
             const diagPending = !isBrand && a.status !== "completed";
             return (
