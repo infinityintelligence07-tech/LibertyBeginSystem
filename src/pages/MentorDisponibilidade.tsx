@@ -626,7 +626,7 @@ const MentorDisponibilidadePage = () => {
               <IconButton aria-label="Mês anterior" variant="outline" onClick={prevMonth}>
                 <ChevronLeft className="h-4 w-4" />
               </IconButton>
-              <h2 className="text-sm font-semibold text-foreground capitalize">
+              <h2 className="text-sm font-semibold text-foreground first-letter:uppercase break-words">
                 {format(currentMonth, "MMMM yyyy", { locale: ptBR })}
               </h2>
               <IconButton aria-label="Próximo mês" variant="outline" onClick={nextMonth}>
@@ -761,7 +761,7 @@ const MentorDisponibilidadePage = () => {
 
         {/* Resumo do mês */}
         <section className="space-y-3">
-          <SectionHeader title={<span>Resumo · <span className="capitalize">{format(currentMonth, "MMMM yyyy", { locale: ptBR })}</span></span>} />
+          <SectionHeader title={<span>Resumo · <span className="first-letter:uppercase">{format(currentMonth, "MMMM yyyy", { locale: ptBR })}</span></span>} />
           <SectionCard>
             <div className="grid grid-cols-3 gap-4">
               <Stat label="Dias com horário" value={daysWithAvail} icon={CalendarDays} />
@@ -800,7 +800,7 @@ const MentorDisponibilidadePage = () => {
                     <div className="min-w-0 flex-1">
                       <ListRow
                         leading={<DateBlock date={format(s.date, "yyyy-MM-dd")} />}
-                        title={<span className="capitalize">{format(s.date, "EEEE", { locale: ptBR })}</span>}
+                        title={<span className="first-letter:uppercase">{format(s.date, "EEEE", { locale: ptBR })}</span>}
                         subtitle={<span className="tabular-nums">{s.startTime} – {s.endTime}</span>}
                         trailing={<span className="hidden sm:inline-flex items-center gap-1.5">{slotPills(s)}</span>}
                         onPress={() => { setCurrentMonth(new Date(s.date.getFullYear(), s.date.getMonth(), 1)); setSelectedDate(s.date); }}

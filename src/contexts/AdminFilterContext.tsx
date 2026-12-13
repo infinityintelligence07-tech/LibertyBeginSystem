@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, ReactNode, useMemo } from "react";
+import { toTitleCase } from "@/lib/formatName";
 
 type FilterMode = "overview" | "month";
 
@@ -43,7 +44,7 @@ export const AdminFilterProvider = ({ children }: { children: ReactNode }) => {
   const monthLabel = useMemo(() => {
     const [y, m] = selectedMonth.split("-");
     const d = new Date(parseInt(y), parseInt(m) - 1);
-    return d.toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
+    return toTitleCase(d.toLocaleDateString("pt-BR", { month: "long", year: "numeric" }));
   }, [selectedMonth]);
 
   const monthKey = mode === "month" ? selectedMonth : "";

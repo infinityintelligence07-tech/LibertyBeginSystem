@@ -499,7 +499,7 @@ const MentorDashboardPage = () => {
           <IconButton aria-label="Mês anterior" size="sm" variant="outline" onClick={() => setCurrentMonth(subMonths(currentMonth, 1))}>
             <ChevronLeft className="h-4 w-4" />
           </IconButton>
-          <span className="text-sm font-medium text-foreground capitalize min-w-[120px] text-center tabular-nums">
+          <span className="text-sm font-medium text-foreground first-letter:uppercase min-w-0 sm:min-w-[120px] text-center tabular-nums">
             {format(currentMonth, "MMMM yyyy", { locale: ptBR })}
           </span>
           <IconButton aria-label="Próximo mês" size="sm" variant="outline" onClick={() => setCurrentMonth(addMonths(currentMonth, 1))}>
@@ -884,7 +884,7 @@ const MentorDashboardPage = () => {
 
         {!bookingsLoading && realized.length > 0 && (
           <section className="space-y-3">
-            <SectionHeader title="Sessões realizadas" description={<span className="capitalize">{periodLabel}</span>} />
+            <SectionHeader title="Sessões realizadas" description={<span className="first-letter:uppercase">{periodLabel}</span>} />
             <SectionCard padding="none">
               {realized.map((b, idx) => {
                 const bTasks = monthTasksAll.filter((t) => t.booking_id === b.id);

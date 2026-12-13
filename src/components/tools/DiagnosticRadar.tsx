@@ -49,8 +49,8 @@ export const DiagnosticRadar = ({
 
   return (
     <div className="space-y-4">
-      <div style={{ width: "100%", height }}>
-        <ResponsiveContainer>
+      <div className="w-full min-w-0 overflow-hidden" style={{ height }}>
+        <ResponsiveContainer width="99%" height="100%" debounce={32}>
           <RadarChart
             data={data}
             outerRadius="86%"

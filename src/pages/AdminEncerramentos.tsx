@@ -155,7 +155,7 @@ const AdminEncerramentosPage = () => {
           <ErrorState title="Não foi possível carregar os encerramentos" onRetry={() => refetch()} />
         ) : (
           <>
-            <div className="overflow-x-auto pb-2 -mx-4 px-4 sm:mx-0 sm:px-0">
+            <div className="overflow-x-auto min-w-0 max-w-full pb-2">
               <div className="grid grid-flow-col auto-cols-[minmax(240px,280px)] gap-3 w-max max-w-full">
                 {monthKeys.map((key) => {
                   const items = grouped[key] || [];
