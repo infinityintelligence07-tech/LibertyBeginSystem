@@ -232,7 +232,7 @@ export const AppLayout = ({ children, role = "liberty" }: LayoutProps) => {
         <UpdatePrompt />
 
         <PullToRefresh>
-          <div className="flex-1 py-6 lg:py-8 pb-[calc(env(safe-area-inset-bottom,0px)_+_5.5rem)] lg:pb-8">
+          <div className="flex-1 min-w-0 py-6 lg:py-8 pb-[calc(env(safe-area-inset-bottom,0px)_+_6.5rem)] lg:pb-8">
             <OnboardingGateBanner />
             {children}
           </div>

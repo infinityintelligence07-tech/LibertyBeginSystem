@@ -27,7 +27,7 @@ export const NextStepsTrail = ({ onBack, onNext }: Props) => {
         </p>
       </SectionCard>
 
-      <SectionCard padding="compact" className="overflow-x-auto">
+      <SectionCard padding="compact" className="!overflow-x-auto">
         <div className="relative min-w-[900px] pt-2 pb-1">
           {/* Linha base */}
           <div className="absolute left-8 right-8 top-[15px] h-px bg-border" aria-hidden />

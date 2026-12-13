@@ -468,6 +468,13 @@
     border-radius: var(--ds-radius-sm);
   }
 
+  @media (max-width: 1023px) {
+    .btn-sm {
+      height: auto;
+      min-height: var(--ds-hit-min);
+    }
+  }
+
   .btn-lg {
     height: var(--ds-control-h-lg);
     min-height: var(--ds-control-h-lg);

@@ -322,8 +322,8 @@ export const MemberTimeline = ({
               </div>
             </div>
 
-            <div className="h-56 w-full">
-              <ResponsiveContainer width="100%" height="100%">
+            <div className="h-56 w-full min-w-0 overflow-hidden">
+              <ResponsiveContainer width="99%" height="100%" debounce={32}>
                 <LineChart data={chartData} margin={{ top: 10, right: 12, bottom: 0, left: -20 }}>
                   <CartesianGrid stroke="hsl(var(--border))" strokeOpacity={0.4} vertical={false} />
                   <XAxis dataKey="label" tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }} stroke="hsl(var(--border))" />

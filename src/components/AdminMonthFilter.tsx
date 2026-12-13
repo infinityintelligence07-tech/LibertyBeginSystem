@@ -21,7 +21,7 @@ export const AdminMonthFilter = () => {
           onClick={() => setMode("month")}
           aria-pressed={mode === "month"}
           className={cn(
-            "h-8 min-w-[150px] px-3 rounded-[var(--ds-radius-sm)] text-[13px] font-medium capitalize text-center transition-colors duration-ds-1 ease-ds",
+            "h-8 max-lg:min-h-11 min-w-0 lg:min-w-[150px] px-3 rounded-[var(--ds-radius-sm)] text-[13px] font-medium first-letter:uppercase text-center transition-colors duration-ds-1 ease-ds",
             "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ring-offset-background",
             mode === "month"
               ? "bg-foreground text-background"

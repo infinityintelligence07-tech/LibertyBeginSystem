@@ -66,7 +66,7 @@ export const Chip = ({ active, onClick, children, count, className, disabled }: 
     disabled={disabled}
     aria-pressed={active}
     className={cn(
-      "inline-flex items-center gap-1.5 h-8 px-3 rounded-[var(--ds-radius-sm)] text-[13px] font-medium whitespace-nowrap select-none",
+      "inline-flex items-center gap-1.5 h-8 max-lg:min-h-11 px-3 rounded-[var(--ds-radius-sm)] text-[13px] font-medium whitespace-nowrap select-none",
       "transition-colors duration-ds-1 ease-ds disabled:opacity-50 disabled:pointer-events-none",
       "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ring-offset-background",
       // Segmento (HIG): ativo = preenchimento neutro do texto, inativo = só texto secundário.

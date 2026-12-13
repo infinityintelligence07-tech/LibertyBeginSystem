@@ -571,9 +571,9 @@ const AdminMembroDetalhesPage = () => {
                 </span>
               }
               title={
-                <span className="inline-flex items-center gap-3">
+                <span className="flex items-center gap-3 min-w-0">
                   <AvatarLightbox name={profile.full_name} avatarUrl={profile.avatar_url} size={48} />
-                  <span className="truncate">{toTitleCase(profile.full_name || "")}</span>
+                  <span className="silver-gradient-text max-w-full break-words">{toTitleCase(profile.full_name || "")}</span>
                 </span>
               }
               description={profile.email || undefined}

@@ -1379,7 +1379,7 @@ const AdminAgendaPage = () => {
               title="Agenda geral"
               description={
                 <span className="inline-flex items-center gap-2 flex-wrap">
-                  <span className="capitalize">{headerLabel}</span>
+                  <span className="first-letter:uppercase break-words">{headerLabel}</span>
                   <span className="tabular-nums">· {totalInRange} sessões</span>
                 </span>
               }
@@ -1549,7 +1549,7 @@ const AdminAgendaPage = () => {
                     <ChevronRight className="h-4 w-4" />
                   </IconButton>
                 </div>
-                <span className="text-sm font-medium text-foreground capitalize min-w-[140px]">{headerLabel}</span>
+                <span className="text-sm font-medium text-foreground first-letter:uppercase break-words min-w-0 sm:min-w-[140px]">{headerLabel}</span>
               </div>
               <div className="flex items-center gap-2 flex-wrap">
                 <div className="flex items-center gap-1" role="group" aria-label="Visualização">
@@ -1810,11 +1810,11 @@ const AdminAgendaPage = () => {
               {/* ═══════ SEMANA ═══════ */}
               {viewMode === "week" && (
                 <div>
-                  <SectionCard padding="none" className="overflow-auto">
+                  <SectionCard padding="none" className="!overflow-x-auto">
                     <div className="grid grid-cols-7 min-w-[760px]">
                       {weekDays.map((day) => (
                         <div key={day.toISOString()} className={`p-3 border-b border-r border-border text-center ${isToday(day) ? "bg-muted/40" : ""}`}>
-                          <p className="text-xs text-muted-foreground capitalize">{format(day, "EEE", { locale: ptBR })}</p>
+                          <p className="text-xs text-muted-foreground first-letter:uppercase">{format(day, "EEE", { locale: ptBR })}</p>
                           <p className="text-lg font-semibold tabular-nums text-foreground">{format(day, "dd")}</p>
                         </div>
                       ))}

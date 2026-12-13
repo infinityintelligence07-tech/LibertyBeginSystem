@@ -43,7 +43,7 @@ export const SectionCard = forwardRef<HTMLDivElement, SectionCardProps>(
       <Tag
         ref={ref}
         className={cn(
-          "glass-card text-left",
+          "glass-card text-left min-w-0 max-w-full",
           interactive && "is-interactive cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ring-offset-background",
           as === "button" && "w-full",
           toneClasses[tone],

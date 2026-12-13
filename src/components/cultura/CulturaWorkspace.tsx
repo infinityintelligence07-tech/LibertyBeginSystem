@@ -982,7 +982,7 @@ export const CulturaWorkspace = ({ mode, data, onPatch, subtitle, onExit, saving
             </Button>
           )}
         </div>
-        <nav className="flex gap-1.5 overflow-x-auto px-3 pb-3 scrollbar-hide sm:px-4" aria-label="Etapas">
+        <nav className="flex gap-1.5 overflow-x-auto min-w-0 max-w-full px-3 pb-3 scrollbar-hide sm:px-4" aria-label="Etapas">
           {SECTIONS.map((label, s) => {
             const current = sectionOf(index) === s;
             const done = sectionOf(index) > s;

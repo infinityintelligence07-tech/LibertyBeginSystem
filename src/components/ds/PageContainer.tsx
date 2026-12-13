@@ -19,7 +19,7 @@ export const PageContainer = forwardRef<HTMLDivElement, PageContainerProps>(
   ({ variant = "default", className, ...props }, ref) => (
     <div
       ref={ref}
-      className={cn("w-full mx-auto px-4 sm:px-6 lg:px-8 space-y-6 lg:space-y-8", widths[variant], className)}
+      className={cn("w-full min-w-0 max-w-full mx-auto px-4 sm:px-6 lg:px-8 space-y-6 lg:space-y-8", widths[variant], className)}
       {...props}
     />
   ),

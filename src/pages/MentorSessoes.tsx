@@ -330,7 +330,7 @@ const MentorSessoesPage = () => {
                 <IconButton aria-label="Mês anterior" size="sm" variant="outline" onClick={() => setCurrentMonth(subMonths(currentMonth, 1))}>
                   <ChevronLeft className="h-4 w-4" />
                 </IconButton>
-                <span className="text-sm font-medium text-foreground capitalize min-w-[120px] text-center tabular-nums">
+                <span className="text-sm font-medium text-foreground first-letter:uppercase min-w-0 sm:min-w-[120px] text-center tabular-nums">
                   {format(currentMonth, "MMMM yyyy", { locale: ptBR })}
                 </span>
                 <IconButton aria-label="Próximo mês" size="sm" variant="outline" onClick={() => setCurrentMonth(addMonths(currentMonth, 1))}>
@@ -342,7 +342,7 @@ const MentorSessoesPage = () => {
         </div>
 
         {/* Filtros */}
-        <div className="flex gap-2 overflow-x-auto pb-1 -mb-1 scrollbar-hide" role="tablist" aria-label="Filtrar sessões">
+        <div className="flex gap-2 overflow-x-auto min-w-0 max-w-full pb-1 scrollbar-hide" role="tablist" aria-label="Filtrar sessões">
           {tabs.map((tab) => (
             <Chip
               key={tab.key}

@@ -15,6 +15,7 @@ export const PullToRefresh = ({ children }: { children: ReactNode }) => {
   const [refreshing, setRefreshing] = useState(false);
   const startY = useRef<number | null>(null);
   const active = useRef(false);
+  const pullRef = useRef(0);
 
   useEffect(() => {
     const isTouch = "ontouchstart" in window;
@@ -30,11 +31,14 @@ export const PullToRefresh = ({ children }: { children: ReactNode }) => {
       if (!active.current || startY.current === null) return;
       const dy = e.touches[0].clientY - startY.current;
       if (dy <= 0) {
-        setPull(0);
+        if (pullRef.current !== 0) {
+          pullRef.current = 0;
+          setPull(0);
+        }
         return;
       }
-      // Resistance curve
       const resisted = Math.min(MAX_PULL, dy * 0.5);
+      pullRef.current = resisted;
       setPull(resisted);
     };
 
@@ -42,14 +46,17 @@ export const PullToRefresh = ({ children }: { children: ReactNode }) => {
       if (!active.current) return;
       active.current = false;
       startY.current = null;
-      if (pull >= THRESHOLD) {
+      const amount = pullRef.current;
+      if (amount >= THRESHOLD) {
         setRefreshing(true);
         const didReload = await reloadAppSafely();
         if (!didReload) {
+          pullRef.current = 0;
           setRefreshing(false);
           setPull(0);
         }
       } else {
+        pullRef.current = 0;
         setPull(0);
       }
     };
@@ -65,7 +72,7 @@ export const PullToRefresh = ({ children }: { children: ReactNode }) => {
       window.removeEventListener("touchend", onEnd);
       window.removeEventListener("touchcancel", onEnd);
     };
-  }, [pull]);
+  }, []);
 
   const progress = Math.min(1, pull / THRESHOLD);
   const show = pull > 4 || refreshing;

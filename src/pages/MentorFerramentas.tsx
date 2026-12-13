@@ -334,7 +334,7 @@ const MentorFerramentasPage = ({ role = "mentor" }: { role?: "mentor" | "admin" 
                 leading={<Search />}
               />
             </div>
-            <div className="flex items-center gap-2 overflow-x-auto scrollbar-hide -mx-4 px-4 sm:mx-0 sm:px-0">
+            <div className="flex items-center gap-2 overflow-x-auto min-w-0 max-w-full scrollbar-hide">
               {statusFilters.map((f) => (
                 <Chip
                   key={f.key}
