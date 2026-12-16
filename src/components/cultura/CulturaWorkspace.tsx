@@ -49,7 +49,7 @@ import {
   type CulturaData,
 } from "@/lib/cultura";
 
-export type CulturaMode = "edit" | "member";
+export type CulturaMode = "edit" | "preview" | "member";
 
 interface Props {
   mode: CulturaMode;
@@ -242,7 +242,7 @@ export const CulturaManualView = ({ data }: { data: CulturaData }) => {
 export const CulturaWorkspace = ({ mode, data, onPatch, subtitle, onExit, saving, savedAt, completed, completing, onComplete, dateLabel }: Props) => {
   const { theme, toggleTheme } = useTheme();
   const reduce = useReducedMotion();
-  const readOnly = mode !== "edit";
+  const readOnly = mode === "member";
   const patch = useCallback((fn: (d: CulturaData) => CulturaData) => onPatch?.(fn), [onPatch]);
   const [newValor, setNewValor] = useState("");
   const [promptOpen, setPromptOpen] = useState(false);

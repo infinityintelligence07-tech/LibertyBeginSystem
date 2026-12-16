@@ -252,7 +252,7 @@ const MentorFerramentasPage = ({ role = "mentor" }: { role?: "mentor" | "admin" 
 
         {/* Catálogo de ferramentas */}
         <section className="space-y-3">
-          <SectionHeader title="Catálogo" description="Toque na ferramenta para ver os alunos que já fizeram e abrir a de cada um." />
+          <SectionHeader title="Catálogo" description="Toque na ferramenta para ver os alunos. Ver prévia abre a ferramenta sem gravar nada." />
           <div className="grid gap-3">
             {templates.map((t: any) => {
               const count = applications.filter((a: any) => a.template_id === t.id).length;
@@ -261,36 +261,46 @@ const MentorFerramentasPage = ({ role = "mentor" }: { role?: "mentor" | "admin" 
               const cultura = t.slug === CULTURA_SLUG;
               const Icon = cultura ? Landmark : brand ? Palette : RadarIcon;
               return (
-                <SectionCard
-                  key={t.id}
-                  as="button"
-                  interactive
-                  onClick={() => {
-                    setToolSearch("");
-                    setToolSheetId(t.id);
-                  }}
-                  aria-label={`Ver alunos com ${t.name}`}
-                  className="text-left"
-                >
-                  <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-5">
-                    <Icon className="h-5 w-5 text-muted-foreground shrink-0" aria-hidden />
-                    <div className="min-w-0 flex-1">
-                      <p className="text-xs font-medium text-muted-foreground mb-0.5">Ferramenta</p>
-                      <p className="text-base font-semibold text-foreground leading-tight">{t.name}</p>
-                      <p className="text-sm text-muted-foreground leading-snug mt-1 max-w-xl">{t.description}</p>
+                <SectionCard key={t.id} className="text-left">
+                  <button
+                    type="button"
+                    className="w-full text-left rounded-ds focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    onClick={() => {
+                      setToolSearch("");
+                      setToolSheetId(t.id);
+                    }}
+                    aria-label={`Ver alunos com ${t.name}`}
+                  >
+                    <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-5">
+                      <Icon className="h-5 w-5 text-muted-foreground shrink-0" aria-hidden />
+                      <div className="min-w-0 flex-1">
+                        <p className="text-xs font-medium text-muted-foreground mb-0.5">Ferramenta</p>
+                        <p className="text-base font-semibold text-foreground leading-tight">{t.name}</p>
+                        <p className="text-sm text-muted-foreground leading-snug mt-1 max-w-xl">{t.description}</p>
+                      </div>
+                      <div className="flex items-center gap-5 sm:gap-6 sm:border-l sm:border-border sm:pl-6 shrink-0">
+                        <Stat size="sm" label="Aplicações" value={count} />
+                        <Stat size="sm" label="Concluídas" value={done} />
+                        {cultura ? (
+                          <Stat size="sm" label="Pilares" value={PILARES.length} />
+                        ) : brand ? (
+                          <Stat size="sm" label="Etapas" value={BOARD_ORDER.length} />
+                        ) : (
+                          <Stat size="sm" label="Pilares" value={DIAGNOSTICO_BEGIN_PILLARS.length} />
+                        )}
+                        <ChevronRight className="h-5 w-5 text-muted-foreground hidden sm:block" aria-hidden />
+                      </div>
                     </div>
-                    <div className="flex items-center gap-5 sm:gap-6 sm:border-l sm:border-border sm:pl-6 shrink-0">
-                      <Stat size="sm" label="Aplicações" value={count} />
-                      <Stat size="sm" label="Concluídas" value={done} />
-                      {cultura ? (
-                        <Stat size="sm" label="Pilares" value={PILARES.length} />
-                      ) : brand ? (
-                        <Stat size="sm" label="Etapas" value={BOARD_ORDER.length} />
-                      ) : (
-                        <Stat size="sm" label="Pilares" value={DIAGNOSTICO_BEGIN_PILLARS.length} />
-                      )}
-                      <ChevronRight className="h-5 w-5 text-muted-foreground hidden sm:block" aria-hidden />
-                    </div>
+                  </button>
+                  <div className="mt-4 flex justify-stretch sm:justify-end">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="w-full sm:w-auto"
+                      onClick={() => navigate(`${base}/previa/${t.slug}`)}
+                    >
+                      <Eye /> Ver prévia
+                    </Button>
                   </div>
                 </SectionCard>
               );
@@ -561,11 +571,15 @@ const MentorFerramentasPage = ({ role = "mentor" }: { role?: "mentor" | "admin" 
             size="md"
             footer={
               <>
-                {!singleton && (
-                  <Button variant="outline" onClick={() => navigate(`${base}/modelo`)}>
-                    <Eye /> Ver modelo
-                  </Button>
-                )}
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setToolSheetId(null);
+                    navigate(`${base}/previa/${tool.slug}`);
+                  }}
+                >
+                  <Eye /> Ver prévia
+                </Button>
                 {!isAdmin && (
                   <Button
                     onClick={() => {

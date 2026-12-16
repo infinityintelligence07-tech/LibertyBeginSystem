@@ -44,6 +44,7 @@ import MentorAlunosPage from "./pages/MentorAlunos";
 import MentorFerramentasPage from "./pages/MentorFerramentas";
 import FerramentaModeloPage from "./pages/FerramentaModelo";
 import FerramentaAplicacaoPage from "./pages/FerramentaAplicacao";
+import FerramentaPreviaPage from "./pages/FerramentaPrevia";
 import BrandBookMembroPage from "./pages/BrandBookMembro";
 import CulturaMembroPage from "./pages/CulturaMembro";
 import BrandBookPublicoPage from "./pages/BrandBookPublico";
@@ -131,6 +132,7 @@ const App = () => {
               <Route path="/mentor/tarefas" element={<ProtectedRoute allowedRoles={["mentor"]}><TarefasPage role="mentor" /></ProtectedRoute>} />
               <Route path="/mentor/ferramentas" element={<ProtectedRoute allowedRoles={["mentor"]}><MentorFerramentasPage /></ProtectedRoute>} />
               <Route path="/mentor/ferramentas/modelo" element={<ProtectedRoute allowedRoles={["mentor"]}><FerramentaModeloPage /></ProtectedRoute>} />
+              <Route path="/mentor/ferramentas/previa/:slug" element={<ProtectedRoute allowedRoles={["mentor"]}><FerramentaPreviaPage /></ProtectedRoute>} />
               <Route path="/mentor/ferramentas/:id" element={<ProtectedRoute allowedRoles={["mentor"]}><FerramentaAplicacaoPage /></ProtectedRoute>} />
 
               {/* Admin — wrapped with filter context */}
@@ -145,6 +147,7 @@ const App = () => {
               <Route path="/admin/sessoes" element={<ProtectedRoute allowedRoles={["admin"]}><AdminFilterProvider><AdminSessoesPage /></AdminFilterProvider></ProtectedRoute>} />
               <Route path="/admin/ferramentas" element={<ProtectedRoute allowedRoles={["admin"]}><MentorFerramentasPage role="admin" /></ProtectedRoute>} />
               <Route path="/admin/ferramentas/modelo" element={<ProtectedRoute allowedRoles={["admin"]}><FerramentaModeloPage role="admin" /></ProtectedRoute>} />
+              <Route path="/admin/ferramentas/previa/:slug" element={<ProtectedRoute allowedRoles={["admin"]}><FerramentaPreviaPage role="admin" /></ProtectedRoute>} />
               <Route path="/admin/ferramentas/:id" element={<ProtectedRoute allowedRoles={["admin"]}><FerramentaAplicacaoPage role="admin" /></ProtectedRoute>} />
               <Route path="/admin/financeiro" element={<ProtectedRoute allowedRoles={["admin"]}><AdminFilterProvider><AdminFinanceiroPage /></AdminFilterProvider></ProtectedRoute>} />
               <Route path="/admin/conteudos" element={<ProtectedRoute allowedRoles={["admin"]}><AdminConteudosPage /></ProtectedRoute>} />

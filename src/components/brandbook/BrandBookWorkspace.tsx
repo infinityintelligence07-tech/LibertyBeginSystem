@@ -11,7 +11,7 @@ import { BoardCanvas } from "./BoardCanvas";
 import { BrandBookBoard } from "./BrandBookBoard";
 import { BrandIntro } from "./BrandIntro";
 
-export type BrandBookMode = "edit" | "member" | "public";
+export type BrandBookMode = "edit" | "preview" | "member" | "public";
 
 interface Props {
   mode: BrandBookMode;
@@ -52,7 +52,7 @@ export const BrandBookWorkspace = ({
   const [introOpen, setIntroOpen] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [promptCopied, setPromptCopied] = useState(false);
-  const readOnly = mode !== "edit";
+  const readOnly = mode !== "edit" && mode !== "preview";
   const prompt = buildBrandPrompt(data, data.nome);
   const filled = filledCount(data);
 
