@@ -1,0 +1,93 @@
+name: Manutencao SSL da VPS
+
+on:
+  workflow_dispatch:
+    inputs:
+      modo:
+        description: "diagnostico, limpar ou renovar"
+        required: true
+        default: diagnostico
+
+concurrency:
+  group: renew-ssl
+  cancel-in-progress: false
+
+jobs:
+  ssl:
+    name: SSL da VPS (${{ inputs.modo }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Executar via SSH
+        uses: appleboy/ssh-action@v1.2.2
+        env:
+          MODO: ${{ inputs.modo }}
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          envs: MODO
+          timeout: 60s
+          command_timeout: 25m
+          script: |
+            set -uo pipefail
+            SITES="/etc/nginx/sites-enabled /etc/nginx/sites-available /etc/nginx/conf.d"
+            LEFT_RW='rewrite \^\(/\.well-known/acme-challenge/\.\*\) \$1 break; # managed by Certbot'
+            LEFT_LOC='location = /\.well-known/acme-challenge/[A-Za-z0-9_-]+\{default_type text/plain;return 200 [^}]*;\} # managed by Certbot'
+            echo "==> modo $MODO"
+
+            if [ "$MODO" = "diagnostico" ]; then
+              echo "==> arquivos chamados sistema-bonus"
+              find /etc/nginx -name "sistema-bonus*" -exec ls -la {} \; 2>/dev/null
+              echo "==> referencias a sistema-bonus"
+              grep -RIn "sistema-bonus" /etc/nginx 2>/dev/null | head -n 20
+              echo "==> includes do nginx.conf"
+              grep -nE "include" /etc/nginx/nginx.conf
+              echo "==> links em sites-enabled"
+              ls -la /etc/nginx/sites-enabled
+              echo "==> links quebrados"
+              find /etc/nginx -xtype l 2>/dev/null
+              echo "==> restos de renovacao por arquivo"
+              for f in $(grep -RIlE "acme-challenge/[A-Za-z0-9_-]{20,}\{|rewrite \^\(/\.well-known" /etc/nginx 2>/dev/null); do
+                echo "$f: $(grep -cE "$LEFT_LOC" "$f") location, $(grep -cE "$LEFT_RW" "$f") rewrite"
+              done
+              echo "==> traceback mais recente do certbot"
+              grep -B 30 "FileNotFoundError" /var/log/letsencrypt/letsencrypt.log 2>/dev/null | grep -E "File \"|Error|sistema|checkpoint|save|recover" | tail -n 25
+              ls -la /var/lib/letsencrypt/ 2>/dev/null
+            fi
+
+            if [ "$MODO" = "limpar" ]; then
+              BK="/root/nginx-backup-$(date +%Y%m%d%H%M%S)"
+              cp -a /etc/nginx "$BK"
+              echo "backup em $BK"
+              for f in $(grep -RIlE "acme-challenge/[A-Za-z0-9_-]{20,}\{|rewrite \^\(/\.well-known" $SITES 2>/dev/null); do
+                [ -L "$f" ] && continue
+                sed -E -i "s#$LEFT_LOC##g; s#$LEFT_RW##g" "$f"
+                echo "limpo $f"
+              done
+              if nginx -t 2>&1 | tail -n 1 | grep -q successful; then
+                systemctl reload nginx
+                echo "nginx recarregado"
+              else
+                echo "nginx -t falhou, restaurando backup"
+                rm -rf /etc/nginx && cp -a "$BK" /etc/nginx
+                nginx -t 2>&1 | tail -n 2
+              fi
+              echo "==> restos que sobraram"
+              grep -RIcE "acme-challenge/[A-Za-z0-9_-]{20,}\{|rewrite \^\(/\.well-known" $SITES 2>/dev/null | grep -v ":0$" || echo "nenhum"
+            fi
+
+            if [ "$MODO" = "renovar" ]; then
+              if [ -d /var/lib/letsencrypt/temp_checkpoint ]; then
+                mv /var/lib/letsencrypt/temp_checkpoint "/root/certbot-temp_checkpoint-$(date +%Y%m%d%H%M%S)"
+              fi
+              certbot renew --non-interactive > /tmp/certbot-all.out 2>&1
+              echo "certbot exit $?"
+              grep -E "\(success\)|\(failure\)|not due|Failed to renew|Domain:|Detail:" /tmp/certbot-all.out | head -n 60
+              nginx -t 2>&1 | tail -n 1 && systemctl reload nginx
+              echo "==> validade servida"
+              for d in begin.libertymentoria.com.br iampages.iamcontrol.com.br embaixadores.iamcontrol.com.br iamcontrol.com.br areaembaixadores.iamcontrol.com.br; do
+                echo "$d $(echo | openssl s_client -servername $d -connect 127.0.0.1:443 2>/dev/null | openssl x509 -noout -enddate)"
+              done
+            fi

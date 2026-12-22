@@ -342,13 +342,13 @@ export const TaskChecklist = ({
     </div>
   );
 
-  /** Rótulo clicável: aluno abre o planejamento; mentor/admin conclui (mesma ação do checkbox). */
+  /** Rótulo clicável: aluno abre o prazo; mentor/admin conclui. O aluno conclui pelo botão Concluí. */
   const renderLabel = (task: Task, children?: ReactNode) => (
     <button
       type="button"
       onClick={() => (role === "liberty" ? setPlanTaskId(task.id) : completeTask(task))}
       className="flex-1 min-w-0 text-left py-1 rounded-[var(--ds-radius-sm)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ring-offset-background"
-      title={role === "liberty" ? "Planejar tarefa" : "Concluir e registrar resultado"}
+      title={role === "liberty" ? "Definir prazo" : "Concluir e registrar resultado"}
     >
       <p className="text-sm text-foreground break-words leading-snug">{task.description}</p>
       {children}
@@ -394,9 +394,14 @@ export const TaskChecklist = ({
         <>
           {renderLabel(task)}
           {role === "liberty" && (
-            <Button variant="secondary" size="sm" onClick={() => setPlanTaskId(task.id)} title="Definir data e responsável" className="shrink-0">
-              <CalendarIcon className="h-3.5 w-3.5" /> Planejar
-            </Button>
+            <>
+              <Button size="sm" onClick={() => completeTask(task)} disabled={studentMarkMutation.isPending} className="shrink-0">
+                Concluí
+              </Button>
+              <Button variant="secondary" size="sm" onClick={() => setPlanTaskId(task.id)} title="Definir prazo" className="shrink-0">
+                <CalendarIcon className="h-3.5 w-3.5" /> Prazo
+              </Button>
+            </>
           )}
           {isManager && renderManagerActions(task)}
         </>
@@ -413,9 +418,14 @@ export const TaskChecklist = ({
         <>
           {renderLabel(task, <p className="text-xs text-muted-foreground mt-0.5">Em andamento</p>)}
           {role === "liberty" && (
-            <Button variant="secondary" size="sm" onClick={() => setPlanTaskId(task.id)} title="Definir data e responsável" className="shrink-0">
-              <CalendarIcon className="h-3.5 w-3.5" /> Planejar
-            </Button>
+            <>
+              <Button size="sm" onClick={() => completeTask(task)} disabled={studentMarkMutation.isPending} className="shrink-0">
+                Concluí
+              </Button>
+              <Button variant="secondary" size="sm" onClick={() => setPlanTaskId(task.id)} title="Definir prazo" className="shrink-0">
+                <CalendarIcon className="h-3.5 w-3.5" /> Prazo
+              </Button>
+            </>
           )}
           {isManager && renderManagerActions(task)}
         </>
@@ -431,7 +441,9 @@ export const TaskChecklist = ({
         <div className="flex-1 min-w-0">
           <p className="text-sm text-foreground break-words leading-snug">{task.description}</p>
           <p className="text-xs text-muted-foreground mt-0.5">
-            O aluno marcou como concluída. Aguardando validação do mentor
+            {role === "liberty"
+              ? "Você marcou como feita. O mentor ainda vai conferir."
+              : "O aluno marcou como concluída. Aguardando validação do mentor"}
           </p>
         </div>
       </div>

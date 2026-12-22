@@ -1,4 +1,7 @@
 import { useMemo, useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, CircleDot, PlayCircle, CheckCircle2, User, ListTodo } from "lucide-react";
 import { addDays, format, isSameDay, isToday, parseISO, startOfWeek } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -28,9 +31,30 @@ interface Props {
 }
 
 export const WeekTasksBento = ({ tasks, sessionNameByBooking }: Props) => {
+  const queryClient = useQueryClient();
   const [weekOffset, setWeekOffset] = useState(0);
   const [planTaskId, setPlanTaskId] = useState<string | null>(null);
   const [showAllUnscheduled, setShowAllUnscheduled] = useState(false);
+
+  const markDone = useMutation({
+    mutationFn: async (taskId: string) => {
+      const { error } = await supabase.from("session_tasks").update({
+        is_completed: true,
+        completed_by_role: "liberty",
+        completed_at: new Date().toISOString(),
+        validated_at: null,
+        validated_by: null,
+      }).eq("id", taskId);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["liberty-tasks"] });
+      queryClient.invalidateQueries({ queryKey: ["liberty-all-tasks"] });
+      queryClient.invalidateQueries({ queryKey: ["all-tasks-scoped"] });
+      toast.success("Tarefa marcada como feita");
+    },
+    onError: () => toast.error("Não foi possível marcar a tarefa. Tente de novo."),
+  });
 
   const weekStart = useMemo(
     () => addDays(startOfWeek(new Date(), { weekStartsOn: 1 }), weekOffset * 7),
@@ -38,7 +62,7 @@ export const WeekTasksBento = ({ tasks, sessionNameByBooking }: Props) => {
   );
   const days = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(weekStart, i)), [weekStart]);
 
-  const activeTasks = tasks.filter((t) => getTaskStatus(t) !== "validated");
+  const activeTasks = tasks.filter((t) => !t.is_completed);
   const withDate = activeTasks.filter((t) => t.planned_date);
   const unscheduled = activeTasks.filter((t) => !t.planned_date);
 
@@ -102,7 +126,7 @@ export const WeekTasksBento = ({ tasks, sessionNameByBooking }: Props) => {
           <button
             type="button"
             onClick={() => setPlanTaskId(focus.id)}
-            aria-label={`Planejar tarefa: ${focus.description}`}
+            aria-label={`Definir prazo: ${focus.description}`}
             className="w-full text-left rounded-ds transition-colors duration-ds-1 ease-ds hover:bg-accent/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ring-offset-background"
           >
             <div className="flex items-start gap-3">
@@ -128,15 +152,25 @@ export const WeekTasksBento = ({ tasks, sessionNameByBooking }: Props) => {
                   </span>
                 </div>
               </div>
-              <ChevronRight className="h-4 w-4 text-muted-foreground mt-1 shrink-0" aria-hidden />
             </div>
           </button>
-        ) : (
+        ) : null}
+        {focus && (
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" onClick={() => markDone.mutate(focus.id)} disabled={markDone.isPending}>
+              Concluí
+            </Button>
+            <Button size="sm" variant="secondary" onClick={() => setPlanTaskId(focus.id)}>
+              Prazo
+            </Button>
+          </div>
+        )}
+        {!focus && (
           <EmptyState
             compact
             icon={CalendarIcon}
             title="Nenhuma tarefa com data definida"
-            description="Planeje uma tarefa abaixo para começar."
+            description="Defina o prazo de uma tarefa abaixo, ou marque como feita quando terminar."
           />
         )}
       </div>
@@ -219,11 +253,15 @@ export const WeekTasksBento = ({ tasks, sessionNameByBooking }: Props) => {
                 title={t.description}
                 subtitle={sessionNameByBooking[t.booking_id] || "Sessão"}
                 trailing={
-                  <span className="text-xs text-muted-foreground inline-flex items-center gap-1">
-                    <CalendarIcon className="h-3.5 w-3.5" aria-hidden /> Definir data
-                  </span>
+                  <>
+                    <Button size="sm" onClick={() => markDone.mutate(t.id)} disabled={markDone.isPending}>
+                      Concluí
+                    </Button>
+                    <Button size="sm" variant="secondary" onClick={() => setPlanTaskId(t.id)}>
+                      Prazo
+                    </Button>
+                  </>
                 }
-                onPress={() => setPlanTaskId(t.id)}
                 last={i === visibleUnscheduled.length - 1}
               />
             ))}
