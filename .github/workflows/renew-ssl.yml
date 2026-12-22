@@ -32,6 +32,10 @@ jobs:
             systemctl is-active certbot.timer 2>&1 || true
             echo "==> config de renovacao do Begin"
             grep -E "authenticator|installer|webroot|server" /etc/letsencrypt/renewal/begin.libertymentoria.com.br.conf || true
+            if [ -d /var/lib/letsencrypt/temp_checkpoint ]; then
+              echo "==> checkpoint temporario antigo do certbot movido para backup"
+              mv /var/lib/letsencrypt/temp_checkpoint "/root/certbot-temp_checkpoint-$(date +%Y%m%d%H%M%S)"
+            fi
             echo "==> renovar"
             certbot renew --non-interactive --deploy-hook "systemctl reload nginx" > /tmp/certbot-renew.out 2>&1 || true
             grep -vE "^\s*$" /tmp/certbot-renew.out | grep -iE "begin|error|fail|detail|type|problem|challenge|timeout|connection|unauthorized|dns|rate|success" | head -n 60
