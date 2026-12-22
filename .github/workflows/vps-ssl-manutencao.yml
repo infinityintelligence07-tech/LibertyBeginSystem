@@ -42,7 +42,7 @@ jobs:
               echo "==> original"
               grep -nE "acme|Certbot|^\s*}|server|location|if " "$F" | sed -n '1,80p'
               cp "$F" /tmp/agendador.limpo
-              sed -E -i "s#$LEFT_LOC##g; s#$LEFT_RW##g" /tmp/agendador.limpo
+              sed -E -i "s|$LEFT_LOC||g; s|$LEFT_RW||g" /tmp/agendador.limpo
               echo "==> limpo linhas 25 a 45"
               sed -n '25,45p' /tmp/agendador.limpo | cat -n
             fi
@@ -81,7 +81,7 @@ jobs:
               echo "==> restos nos sites"
               for f in $(grep -RIlE "acme-challenge/[A-Za-z0-9_-]{20,}\{|rewrite \^\(/\.well-known" /etc/nginx/sites-available /etc/nginx/conf.d 2>/dev/null | grep -v "\.bak"); do
                 [ -L "$f" ] && continue
-                sed -E -i "s#$LEFT_LOC##g; s#$LEFT_RW##g" "$f"
+                sed -E -i "s|$LEFT_LOC||g; s|$LEFT_RW||g" "$f"
                 echo "limpo $f"
               done
               nginx -t > /tmp/nginx-t.out 2>&1
