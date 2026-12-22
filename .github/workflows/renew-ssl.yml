@@ -27,9 +27,6 @@ jobs:
           script: |
             set -uo pipefail
             CERT=begin.libertymentoria.com.br
-            echo "==> aguardar outro certbot terminar"
-            for i in $(seq 1 60); do pgrep -f "bin/certbot" >/dev/null || break; sleep 5; done
-            pgrep -af "bin/certbot" || echo "nenhum certbot rodando"
             if [ -d /var/lib/letsencrypt/temp_checkpoint ]; then
               mv /var/lib/letsencrypt/temp_checkpoint "/root/certbot-temp_checkpoint-$(date +%Y%m%d%H%M%S)"
             fi
@@ -49,6 +46,7 @@ jobs:
             echo "==> renovar por webroot"
             certbot certonly --webroot -w "$WEBROOT" --cert-name "$CERT" \
               -d begin.libertymentoria.com.br -d libertybegin.iamcontrol.com.br \
+              --account 219c24aa6f55cc81c546f9fc3e2c0b2e \
               --non-interactive --agree-tos --keep-until-expiring > /tmp/certbot-begin.out 2>&1
             echo "certbot exit $?"
             grep -vE "^\s*$" /tmp/certbot-begin.out | tail -n 25
