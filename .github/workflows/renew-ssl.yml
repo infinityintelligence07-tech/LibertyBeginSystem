@@ -30,8 +30,13 @@ jobs:
             echo "==> timer de renovacao"
             systemctl is-enabled certbot.timer 2>&1 || true
             systemctl is-active certbot.timer 2>&1 || true
+            echo "==> config de renovacao do Begin"
+            grep -E "authenticator|installer|webroot|server" /etc/letsencrypt/renewal/begin.libertymentoria.com.br.conf || true
             echo "==> renovar"
-            certbot renew --non-interactive --deploy-hook "systemctl reload nginx" 2>&1 | tail -n 40
+            certbot renew --non-interactive --deploy-hook "systemctl reload nginx" > /tmp/certbot-renew.out 2>&1 || true
+            grep -vE "^\s*$" /tmp/certbot-renew.out | grep -iE "begin|error|fail|detail|type|problem|challenge|timeout|connection|unauthorized|dns|rate|success" | head -n 60
+            echo "==> ultimas linhas do log do certbot"
+            grep -iE "error|detail|problem|challenge|exception|refused|timeout" /var/log/letsencrypt/letsencrypt.log | tail -n 40 || true
             nginx -t && systemctl reload nginx
             systemctl enable --now certbot.timer 2>&1 || true
             echo "==> certificado servido agora"
