@@ -11,9 +11,9 @@ concurrency:
 
 jobs:
   renew:
-    name: Renovar certificado de begin.libertymentoria.com.br
+    name: Renovar certificados da VPS
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - name: Renovar via SSH
         uses: appleboy/ssh-action@v1.2.2
@@ -23,33 +23,17 @@ jobs:
           key: ${{ secrets.VPS_SSH_KEY }}
           port: ${{ secrets.VPS_PORT || 22 }}
           timeout: 60s
-          command_timeout: 10m
+          command_timeout: 25m
           script: |
             set -uo pipefail
-            CERT=begin.libertymentoria.com.br
             if [ -d /var/lib/letsencrypt/temp_checkpoint ]; then
               mv /var/lib/letsencrypt/temp_checkpoint "/root/certbot-temp_checkpoint-$(date +%Y%m%d%H%M%S)"
             fi
-            echo "==> descobrir a pasta servida na porta 80"
-            WEBROOT=""
-            for cand in /var/www/libertybegin /usr/share/nginx/html /var/www/html /etc/nginx/html; do
-              mkdir -p "$cand/.well-known/acme-challenge"
-              echo ok > "$cand/.well-known/acme-challenge/teste-begin"
-              a=$(curl -s -o /dev/null -w "%{http_code}" -H "Host: begin.libertymentoria.com.br" http://127.0.0.1/.well-known/acme-challenge/teste-begin)
-              b=$(curl -s -o /dev/null -w "%{http_code}" -H "Host: libertybegin.iamcontrol.com.br" http://127.0.0.1/.well-known/acme-challenge/teste-begin)
-              rm -f "$cand/.well-known/acme-challenge/teste-begin"
-              echo "$cand begin=$a legado=$b"
-              if [ "$a" = "200" ] && [ -z "$WEBROOT" ]; then WEBROOT="$cand"; fi
-            done
-            if [ -z "$WEBROOT" ]; then echo "nenhuma pasta serve a validacao"; exit 1; fi
-            echo "usando $WEBROOT"
-            echo "==> renovar por webroot"
-            certbot certonly --webroot -w "$WEBROOT" --cert-name "$CERT" \
-              -d begin.libertymentoria.com.br \
-              --account 219c24aa6f55cc81c546f9fc3e2c0b2e \
-              --non-interactive --agree-tos --keep-until-expiring > /tmp/certbot-begin.out 2>&1
+            certbot renew --non-interactive > /tmp/certbot-renew.out 2>&1
             echo "certbot exit $?"
-            grep -vE "^\s*$" /tmp/certbot-begin.out | tail -n 25
-            nginx -t 2>&1 | tail -n 1 && systemctl reload nginx
-            echo "==> certificado servido agora"
-            echo | openssl s_client -servername begin.libertymentoria.com.br -connect 127.0.0.1:443 2>/dev/null | openssl x509 -noout -subject -dates
+            grep -E "\(success\)|\(failure\)|Failed to renew|Domain:|Detail:" /tmp/certbot-renew.out | head -n 40
+            nginx -t > /dev/null 2>&1 && systemctl reload nginx && echo "nginx ok"
+            echo | openssl s_client -servername begin.libertymentoria.com.br -connect 127.0.0.1:443 2>/dev/null | openssl x509 -noout -enddate
+            DAYS=$(( ( $(date -d "$(echo | openssl s_client -servername begin.libertymentoria.com.br -connect 127.0.0.1:443 2>/dev/null | openssl x509 -noout -enddate | cut -d= -f2)" +%s) - $(date +%s) ) / 86400 ))
+            echo "Begin vence em $DAYS dias"
+            if [ "$DAYS" -lt 20 ]; then echo "ALERTA: certificado do Begin perto de vencer"; exit 1; fi
