@@ -61,7 +61,15 @@ jobs:
               BK="/root/nginx-backup-$(date +%Y%m%d%H%M%S)"
               cp -a /etc/nginx "$BK"
               echo "backup em $BK"
-              for f in $(grep -RIlE "acme-challenge/[A-Za-z0-9_-]{20,}\{|rewrite \^\(/\.well-known" $SITES 2>/dev/null); do
+              echo "==> arquivos sistema-bonus com quebra de linha no nome"
+              find /etc/nginx/sites-enabled -maxdepth 1 -name "sistema-bonus?" -print -delete
+              mkdir -p "$BK-duplicados"
+              find /etc/nginx/sites-available -maxdepth 1 -name "sistema-bonus?" -exec mv {} "$BK-duplicados/" \; -print
+              echo "==> includes temporarios repetidos no nginx.conf"
+              grep -c "le_http_01_cert_challenge.conf" /etc/nginx/nginx.conf || true
+              sed -i '/include \/etc\/letsencrypt\/le_http_01_cert_challenge.conf;/d' /etc/nginx/nginx.conf
+              echo "==> restos nos sites"
+              for f in $(grep -RIlE "acme-challenge/[A-Za-z0-9_-]{20,}\{|rewrite \^\(/\.well-known" /etc/nginx/sites-available /etc/nginx/conf.d 2>/dev/null | grep -v "\.bak"); do
                 [ -L "$f" ] && continue
                 sed -E -i "s#$LEFT_LOC##g; s#$LEFT_RW##g" "$f"
                 echo "limpo $f"
@@ -75,7 +83,12 @@ jobs:
                 nginx -t 2>&1 | tail -n 2
               fi
               echo "==> restos que sobraram"
-              grep -RIcE "acme-challenge/[A-Za-z0-9_-]{20,}\{|rewrite \^\(/\.well-known" $SITES 2>/dev/null | grep -v ":0$" || echo "nenhum"
+              grep -RIcE "acme-challenge/[A-Za-z0-9_-]{20,}\{|rewrite \^\(/\.well-known" /etc/nginx/sites-enabled/ 2>/dev/null | grep -v ":0$" || echo "nenhum"
+              find /etc/nginx -name "sistema-bonus*" -print
+              echo "==> sites respondendo"
+              for d in begin.libertymentoria.com.br iampages.iamcontrol.com.br bonus.iamcontrol.com.br embaixadores.iamcontrol.com.br iamcontrol.com.br mastercheck.iamcontrol.com.br; do
+                echo "$d $(curl -sk -o /dev/null -w '%{http_code}' --resolve $d:443:127.0.0.1 https://$d/)"
+              done
             fi
 
             if [ "$MODO" = "renovar" ]; then
