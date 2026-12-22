@@ -32,15 +32,24 @@ jobs:
             systemctl is-active certbot.timer 2>&1 || true
             echo "==> config de renovacao do Begin"
             grep -E "authenticator|installer|webroot|server" /etc/letsencrypt/renewal/begin.libertymentoria.com.br.conf || true
-            if [ -d /var/lib/letsencrypt/temp_checkpoint ]; then
-              echo "==> checkpoint temporario antigo do certbot movido para backup"
-              mv /var/lib/letsencrypt/temp_checkpoint "/root/certbot-temp_checkpoint-$(date +%Y%m%d%H%M%S)"
-            fi
-            echo "==> renovar"
-            certbot renew --non-interactive --deploy-hook "systemctl reload nginx" > /tmp/certbot-renew.out 2>&1 || true
-            grep -vE "^\s*$" /tmp/certbot-renew.out | grep -iE "begin|error|fail|detail|type|problem|challenge|timeout|connection|unauthorized|dns|rate|success" | head -n 60
-            echo "==> ultimas linhas do log do certbot"
-            grep -iE "error|detail|problem|challenge|exception|refused|timeout" /var/log/letsencrypt/letsencrypt.log | tail -n 40 || true
+            echo "==> links quebrados no nginx"
+            find /etc/nginx/sites-enabled /etc/nginx/conf.d -xtype l -print 2>/dev/null || true
+            echo "==> renovar um certificado por vez"
+            BACKUP="/root/certbot-temp_checkpoint-$(date +%Y%m%d%H%M%S)"
+            mkdir -p "$BACKUP"
+            for conf in /etc/letsencrypt/renewal/*.conf; do
+              name=$(basename "$conf" .conf)
+              if [ -d /var/lib/letsencrypt/temp_checkpoint ]; then
+                mv /var/lib/letsencrypt/temp_checkpoint "$BACKUP/$name"
+              fi
+              if certbot renew --cert-name "$name" --non-interactive > /tmp/certbot-one.out 2>&1; then
+                echo "OK $name: $(grep -oE 'not yet due|renewed|success' /tmp/certbot-one.out | head -n 1)"
+              else
+                echo "FALHA $name"
+                grep -iE "error|detail|problem|type:|hint" /tmp/certbot-one.out | head -n 6
+                grep -E "FileNotFoundError|No such file" /var/log/letsencrypt/letsencrypt.log | tail -n 2 || true
+              fi
+            done
             nginx -t && systemctl reload nginx
             systemctl enable --now certbot.timer 2>&1 || true
             echo "==> certificado servido agora"
