@@ -39,13 +39,13 @@ jobs:
               b=$(curl -s -o /dev/null -w "%{http_code}" -H "Host: libertybegin.iamcontrol.com.br" http://127.0.0.1/.well-known/acme-challenge/teste-begin)
               rm -f "$cand/.well-known/acme-challenge/teste-begin"
               echo "$cand begin=$a legado=$b"
-              if [ "$a" = "200" ] && [ "$b" = "200" ] && [ -z "$WEBROOT" ]; then WEBROOT="$cand"; fi
+              if [ "$a" = "200" ] && [ -z "$WEBROOT" ]; then WEBROOT="$cand"; fi
             done
             if [ -z "$WEBROOT" ]; then echo "nenhuma pasta serve a validacao"; exit 1; fi
             echo "usando $WEBROOT"
             echo "==> renovar por webroot"
             certbot certonly --webroot -w "$WEBROOT" --cert-name "$CERT" \
-              -d begin.libertymentoria.com.br -d libertybegin.iamcontrol.com.br \
+              -d begin.libertymentoria.com.br \
               --account 219c24aa6f55cc81c546f9fc3e2c0b2e \
               --non-interactive --agree-tos --keep-until-expiring > /tmp/certbot-begin.out 2>&1
             echo "certbot exit $?"
