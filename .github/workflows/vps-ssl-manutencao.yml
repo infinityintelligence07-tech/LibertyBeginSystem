@@ -37,6 +37,16 @@ jobs:
             LEFT_LOC='location = /\.well-known/acme-challenge/[A-Za-z0-9_-]+\{default_type text/plain;return 200 [^}]*;\} # managed by Certbot'
             echo "==> modo $MODO"
 
+            if [ "$MODO" = "ver-agendador" ]; then
+              F=/etc/nginx/sites-available/agendador
+              echo "==> original"
+              grep -nE "acme|Certbot|^\s*}|server|location|if " "$F" | sed -n '1,80p'
+              cp "$F" /tmp/agendador.limpo
+              sed -E -i "s#$LEFT_LOC##g; s#$LEFT_RW##g" /tmp/agendador.limpo
+              echo "==> limpo linhas 25 a 45"
+              sed -n '25,45p' /tmp/agendador.limpo | cat -n
+            fi
+
             if [ "$MODO" = "diagnostico" ]; then
               echo "==> arquivos chamados sistema-bonus"
               find /etc/nginx -name "sistema-bonus*" -exec ls -la {} \; 2>/dev/null
