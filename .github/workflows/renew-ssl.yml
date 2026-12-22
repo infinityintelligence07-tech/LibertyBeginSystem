@@ -26,22 +26,26 @@ jobs:
           command_timeout: 10m
           script: |
             set -uo pipefail
-            WEBROOT=/var/www/libertybegin
             CERT=begin.libertymentoria.com.br
+            echo "==> aguardar outro certbot terminar"
+            for i in $(seq 1 60); do pgrep -f "bin/certbot" >/dev/null || break; sleep 5; done
+            pgrep -af "bin/certbot" || echo "nenhum certbot rodando"
             if [ -d /var/lib/letsencrypt/temp_checkpoint ]; then
               mv /var/lib/letsencrypt/temp_checkpoint "/root/certbot-temp_checkpoint-$(date +%Y%m%d%H%M%S)"
             fi
-            echo "==> arquivos nginx com o dominio"
-            grep -lR "begin.libertymentoria.com.br" /etc/nginx/sites-enabled /etc/nginx/conf.d 2>/dev/null || true
-            echo "==> config nginx ativa do Begin"
-            sed -n '1,200p' /etc/nginx/sites-enabled/libertybegin 2>/dev/null | grep -vE "^\s*#|^\s*$" || true
-            echo "==> fim config"
-            echo "==> teste do caminho de validacao"
-            mkdir -p "$WEBROOT/.well-known/acme-challenge"
-            echo ok > "$WEBROOT/.well-known/acme-challenge/teste-begin"
-            curl -s -o /dev/null -w "begin %{http_code}\n" -H "Host: begin.libertymentoria.com.br" http://127.0.0.1/.well-known/acme-challenge/teste-begin
-            curl -s -o /dev/null -w "legado %{http_code}\n" -H "Host: libertybegin.iamcontrol.com.br" http://127.0.0.1/.well-known/acme-challenge/teste-begin
-            rm -f "$WEBROOT/.well-known/acme-challenge/teste-begin"
+            echo "==> descobrir a pasta servida na porta 80"
+            WEBROOT=""
+            for cand in /var/www/libertybegin /usr/share/nginx/html /var/www/html /etc/nginx/html; do
+              mkdir -p "$cand/.well-known/acme-challenge"
+              echo ok > "$cand/.well-known/acme-challenge/teste-begin"
+              a=$(curl -s -o /dev/null -w "%{http_code}" -H "Host: begin.libertymentoria.com.br" http://127.0.0.1/.well-known/acme-challenge/teste-begin)
+              b=$(curl -s -o /dev/null -w "%{http_code}" -H "Host: libertybegin.iamcontrol.com.br" http://127.0.0.1/.well-known/acme-challenge/teste-begin)
+              rm -f "$cand/.well-known/acme-challenge/teste-begin"
+              echo "$cand begin=$a legado=$b"
+              if [ "$a" = "200" ] && [ "$b" = "200" ] && [ -z "$WEBROOT" ]; then WEBROOT="$cand"; fi
+            done
+            if [ -z "$WEBROOT" ]; then echo "nenhuma pasta serve a validacao"; exit 1; fi
+            echo "usando $WEBROOT"
             echo "==> renovar por webroot"
             certbot certonly --webroot -w "$WEBROOT" --cert-name "$CERT" \
               -d begin.libertymentoria.com.br -d libertybegin.iamcontrol.com.br \
