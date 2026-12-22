@@ -31,6 +31,11 @@ jobs:
             if [ -d /var/lib/letsencrypt/temp_checkpoint ]; then
               mv /var/lib/letsencrypt/temp_checkpoint "/root/certbot-temp_checkpoint-$(date +%Y%m%d%H%M%S)"
             fi
+            echo "==> arquivos nginx com o dominio"
+            grep -lR "begin.libertymentoria.com.br" /etc/nginx/sites-enabled /etc/nginx/conf.d 2>/dev/null || true
+            echo "==> config nginx ativa do Begin"
+            sed -n '1,200p' /etc/nginx/sites-enabled/libertybegin 2>/dev/null | grep -vE "^\s*#|^\s*$" || true
+            echo "==> fim config"
             echo "==> teste do caminho de validacao"
             mkdir -p "$WEBROOT/.well-known/acme-challenge"
             echo ok > "$WEBROOT/.well-known/acme-challenge/teste-begin"
@@ -42,7 +47,7 @@ jobs:
               -d begin.libertymentoria.com.br -d libertybegin.iamcontrol.com.br \
               --non-interactive --agree-tos --keep-until-expiring > /tmp/certbot-begin.out 2>&1
             echo "certbot exit $?"
-            grep -iE "success|congratulations|not yet due|error|detail|type:|hint|domain:" /tmp/certbot-begin.out | head -n 20
+            grep -vE "^\s*$" /tmp/certbot-begin.out | tail -n 25
             nginx -t 2>&1 | tail -n 1 && systemctl reload nginx
             echo "==> certificado servido agora"
             echo | openssl s_client -servername begin.libertymentoria.com.br -connect 127.0.0.1:443 2>/dev/null | openssl x509 -noout -subject -dates
