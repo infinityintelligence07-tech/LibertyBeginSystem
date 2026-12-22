@@ -1,0 +1,38 @@
+name: Renovar SSL
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 6 * * 1"
+
+concurrency:
+  group: renew-ssl
+  cancel-in-progress: false
+
+jobs:
+  renew:
+    name: Renovar certificado de begin.libertymentoria.com.br
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Renovar via SSH
+        uses: appleboy/ssh-action@v1.2.2
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          command_timeout: 10m
+          script: |
+            set -uo pipefail
+            echo "==> certificados atuais"
+            certbot certificates 2>&1 | grep -E "Certificate Name|Domains|Expiry" || true
+            echo "==> timer de renovacao"
+            systemctl is-enabled certbot.timer 2>&1 || true
+            systemctl is-active certbot.timer 2>&1 || true
+            echo "==> renovar"
+            certbot renew --non-interactive --deploy-hook "systemctl reload nginx" 2>&1 | tail -n 40
+            nginx -t && systemctl reload nginx
+            systemctl enable --now certbot.timer 2>&1 || true
+            echo "==> certificado servido agora"
+            echo | openssl s_client -servername begin.libertymentoria.com.br -connect 127.0.0.1:443 2>/dev/null | openssl x509 -noout -subject -dates
