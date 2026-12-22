@@ -74,11 +74,14 @@ jobs:
                 sed -E -i "s#$LEFT_LOC##g; s#$LEFT_RW##g" "$f"
                 echo "limpo $f"
               done
-              if nginx -t 2>&1 | tail -n 1 | grep -q successful; then
+              nginx -t > /tmp/nginx-t.out 2>&1
+              NT=$?
+              if [ $NT -eq 0 ]; then
                 systemctl reload nginx
                 echo "nginx recarregado"
               else
                 echo "nginx -t falhou, restaurando backup"
+                grep -vE "\[warn\]" /tmp/nginx-t.out | head -n 10
                 rm -rf /etc/nginx && cp -a "$BK" /etc/nginx
                 nginx -t 2>&1 | tail -n 2
               fi
