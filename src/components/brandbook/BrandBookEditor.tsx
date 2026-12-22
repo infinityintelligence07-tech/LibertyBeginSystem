@@ -79,6 +79,7 @@ export const BrandBookEditor = ({ application, member, backPath }: Props) => {
 
   const exit = async () => {
     if (dirty) await persist();
+    qc.invalidateQueries({ queryKey: ["tool-application", application.id] });
     qc.invalidateQueries({ queryKey: ["tool-applications"] });
     navigate(backPath);
   };

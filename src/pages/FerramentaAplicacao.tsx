@@ -31,9 +31,10 @@ const FerramentaAplicacaoPage = ({ role = "mentor" }: { role?: "mentor" | "admin
   const answersRef = useRef<Answers>({});
   answersRef.current = answers;
 
-  const { data: application, isLoading } = useQuery({
+  const { data: application, isLoading, isFetchedAfterMount } = useQuery({
     queryKey: ["tool-application", id],
     enabled: !!id,
+    refetchOnMount: "always",
     queryFn: async () => {
       const { data, error } = await supabase
         .from("tool_applications")
@@ -102,7 +103,8 @@ const FerramentaAplicacaoPage = ({ role = "mentor" }: { role?: "mentor" | "admin
 
   const backPath = role === "admin" ? "/admin/ferramentas" : "/mentor/ferramentas";
 
-  if (isLoading) {
+  // Os editores copiam as respostas só ao montar; abrir com a cópia em cache mostraria a versão antiga.
+  if (isLoading || !isFetchedAfterMount) {
     return (
       <AppLayout role={role}>
         <PageContainer variant="narrow">
