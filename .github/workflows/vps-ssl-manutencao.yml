@@ -104,6 +104,25 @@ jobs:
               done
             fi
 
+            if [ "$MODO" = "finalizar" ]; then
+              echo "==> uso do certificado legado"
+              if grep -RIq "live/libertybegin.iamcontrol.com.br" /etc/nginx/sites-enabled/ /etc/nginx/conf.d/ 2>/dev/null; then
+                echo "ainda referenciado, mantido"
+                grep -RIn "live/libertybegin.iamcontrol.com.br" /etc/nginx/sites-enabled/
+              else
+                certbot delete --cert-name libertybegin.iamcontrol.com.br --non-interactive 2>&1 | tail -n 2
+              fi
+              echo "==> Begin volta para o plugin nginx"
+              certbot reconfigure --cert-name begin.libertymentoria.com.br --nginx --account 219c24aa6f55cc81c546f9fc3e2c0b2e --non-interactive > /tmp/certbot-reconf.out 2>&1
+              echo "reconfigure exit $?"
+              grep -vE "^\s*$|^- -" /tmp/certbot-reconf.out | tail -n 8
+              grep -E "authenticator|installer" /etc/letsencrypt/renewal/begin.libertymentoria.com.br.conf
+              nginx -t > /dev/null 2>&1 && systemctl reload nginx && echo "nginx ok"
+              echo "==> restos depois do teste"
+              grep -RIcE "acme-challenge/[A-Za-z0-9_-]{20,}\{|rewrite \^\(/\.well-known" /etc/nginx/sites-enabled/ 2>/dev/null | grep -v ":0$" || echo "nenhum"
+              systemctl is-active certbot.timer
+            fi
+
             if [ "$MODO" = "renovar" ]; then
               if [ -d /var/lib/letsencrypt/temp_checkpoint ]; then
                 mv /var/lib/letsencrypt/temp_checkpoint "/root/certbot-temp_checkpoint-$(date +%Y%m%d%H%M%S)"
